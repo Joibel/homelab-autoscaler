@@ -116,6 +116,11 @@ type MinimalPodSpec struct {
 	// Defaults to 600 seconds (10 minutes) if not specified.
 	// +optional
 	TTLSecondsAfterFinished *int32 `json:"ttlSecondsAfterFinished,omitempty"`
+	// NodeSelector constrains which nodes the Job pod may be scheduled on.
+	// Useful to keep shutdown pods off the node being shut down (e.g. pin
+	// them to an always-on node).
+	// +optional
+	NodeSelector map[string]string `json:"nodeSelector,omitempty"`
 }
 
 type VolumeMountSpec struct {

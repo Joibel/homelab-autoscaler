@@ -359,6 +359,7 @@ func (nm *NodeStateMachine) createStartupJob() (*batchv1.Job, error) {
 				Spec: corev1.PodSpec{
 					RestartPolicy:      corev1.RestartPolicyOnFailure,
 					ServiceAccountName: "default",
+					NodeSelector:       nm.node.Spec.StartupPodSpec.NodeSelector,
 					Containers: []corev1.Container{
 						{
 							Name:         "startup",
@@ -461,6 +462,7 @@ func (nm *NodeStateMachine) createShutdownJob() (*batchv1.Job, error) {
 				Spec: corev1.PodSpec{
 					RestartPolicy:      corev1.RestartPolicyOnFailure,
 					ServiceAccountName: "default",
+					NodeSelector:       nm.node.Spec.ShutdownPodSpec.NodeSelector,
 					Containers: []corev1.Container{
 						{
 							Name:         "shutdown",

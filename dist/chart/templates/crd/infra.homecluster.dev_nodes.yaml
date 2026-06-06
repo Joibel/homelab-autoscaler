@@ -88,6 +88,14 @@ spec:
                     type: array
                   image:
                     type: string
+                  nodeSelector:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      NodeSelector constrains which nodes the Job pod may be scheduled on.
+                      Useful to keep shutdown pods off the node being shut down (e.g. pin
+                      them to an always-on node).
+                    type: object
                   serviceAccount:
                     type: string
                   ttlSecondsAfterFinished:
@@ -130,6 +138,14 @@ spec:
                     type: array
                   image:
                     type: string
+                  nodeSelector:
+                    additionalProperties:
+                      type: string
+                    description: |-
+                      NodeSelector constrains which nodes the Job pod may be scheduled on.
+                      Useful to keep shutdown pods off the node being shut down (e.g. pin
+                      them to an always-on node).
+                    type: object
                   serviceAccount:
                     type: string
                   ttlSecondsAfterFinished:

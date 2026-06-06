@@ -1284,3 +1284,70 @@ func TestNodeStateMachine_VolumesAndServiceAccount(t *testing.T) {
 		}
 	})
 }
+
+func TestNodeStateMachine_NodeSelector(t *testing.T) {
+	scheme := runtime.NewScheme()
+	require.NoError(t, clientgoscheme.AddToScheme(scheme))
+	require.NoError(t, infrav1alpha1.AddToScheme(scheme))
+
+	t.Run("startup job has no NodeSelector when not specified", func(t *testing.T) {
+		node := CreateTestNode("test-node-nosel", config.NewNamespaceConfig().Get(), infrav1alpha1.PowerStateOff, infrav1alpha1.ProgressShutdown)
+		mockCoord := NewMockCoordinationManager()
+		fakeClient := CreateFakeClient(scheme, node)
+
+		fsm := NewNodeStateMachine(node, fakeClient, scheme, mockCoord)
+		fsm.uncordonTimeout = 100 * time.Millisecond // Short timeout for tests
+
+		err := fsm.StartNode()
+		assert.NoError(t, err)
+
+		jobs := &batchv1.JobList{}
+		err = fakeClient.List(context.TODO(), jobs)
+		assert.NoError(t, err)
+		assert.Len(t, jobs.Items, 1)
+
+		assert.Empty(t, jobs.Items[0].Spec.Template.Spec.NodeSelector)
+	})
+
+	t.Run("startup job uses specified NodeSelector", func(t *testing.T) {
+		node := CreateTestNode("test-node-startsel", config.NewNamespaceConfig().Get(), infrav1alpha1.PowerStateOff, infrav1alpha1.ProgressShutdown)
+		node.Spec.StartupPodSpec.NodeSelector = map[string]string{"node.example.com/pool": "always-on"}
+
+		mockCoord := NewMockCoordinationManager()
+		fakeClient := CreateFakeClient(scheme, node)
+
+		fsm := NewNodeStateMachine(node, fakeClient, scheme, mockCoord)
+		fsm.uncordonTimeout = 100 * time.Millisecond // Short timeout for tests
+
+		err := fsm.StartNode()
+		assert.NoError(t, err)
+
+		jobs := &batchv1.JobList{}
+		err = fakeClient.List(context.TODO(), jobs)
+		assert.NoError(t, err)
+		assert.Len(t, jobs.Items, 1)
+
+		assert.Equal(t, map[string]string{"node.example.com/pool": "always-on"}, jobs.Items[0].Spec.Template.Spec.NodeSelector)
+	})
+
+	t.Run("shutdown job uses specified NodeSelector", func(t *testing.T) {
+		node := CreateTestNode("test-node-shutsel", config.NewNamespaceConfig().Get(), infrav1alpha1.PowerStateOn, infrav1alpha1.ProgressReady)
+		node.Spec.ShutdownPodSpec.NodeSelector = map[string]string{"node.example.com/pool": "always-on"}
+
+		mockCoord := NewMockCoordinationManager()
+		fakeClient := CreateFakeClient(scheme, node)
+
+		fsm := NewNodeStateMachine(node, fakeClient, scheme, mockCoord)
+		fsm.uncordonTimeout = 100 * time.Millisecond // Short timeout for tests
+
+		err := fsm.ShutdownNode()
+		assert.NoError(t, err)
+
+		jobs := &batchv1.JobList{}
+		err = fakeClient.List(context.TODO(), jobs)
+		assert.NoError(t, err)
+		assert.Len(t, jobs.Items, 1)
+
+		assert.Equal(t, map[string]string{"node.example.com/pool": "always-on"}, jobs.Items[0].Spec.Template.Spec.NodeSelector)
+	})
+}
