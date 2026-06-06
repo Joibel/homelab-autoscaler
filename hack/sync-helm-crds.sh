@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # sync-helm-crds.sh - Synchronize kubebuilder-generated CRDs to Helm chart templates
 # This script transforms CRDs from config/crd/bases/ into Helm-templated versions
